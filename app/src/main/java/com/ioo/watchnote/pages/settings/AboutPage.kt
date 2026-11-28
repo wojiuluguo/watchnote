@@ -150,6 +150,7 @@ internal fun AboutPage(
     onOpenDetail: () -> Unit,
     onOpenSource: () -> Unit,
     onOpenLogs: () -> Unit,
+    onOpenGroup: () -> Unit,
     onOpenPluginSelfTest: (() -> Unit)? = null
 ) {
     // 列表型子页面：每一行都跟设置页同一套 Fish + SettingPill，左右宽度完全一致（4.1.24 修「按钮太窄」）
@@ -173,6 +174,8 @@ internal fun AboutPage(
         }
         item { Fish { SettingPill("i", "详细信息", onClick = onOpenDetail) } }
         item { Fish { SettingPill("⌘", "开源网址", onClick = onOpenSource) } }
+        // 4.1.38：「隔壁」就是群聊。名字不直说，是为了让它在关于页里像个门牌，而不是一条广告
+        item { Fish { SettingPill("◎", "隔壁", trailing = GROUP_ID, onClick = onOpenGroup) } }
         item { Fish { SettingPill("☰", "日志管理", onClick = onOpenLogs) } }
         // 插件自检只在插件模块开启后出现
         if (onOpenPluginSelfTest != null) {

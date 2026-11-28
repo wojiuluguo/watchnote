@@ -709,6 +709,7 @@ private fun PluginInfoPage(
     val buttons = core.buttons()
     val dataKeys = BuiltinPlugins.all.sumOf { core.dataKeysOf(it.id).size } +
         externalRecords.sumOf { core.dataKeysOf(it.id).size }
+    var logRev by remember { mutableIntStateOf(0) }
 
     SubPageListFrame(onBack = onBack) {
         item(key = "info-title") {
@@ -720,6 +721,36 @@ private fun PluginInfoPage(
         item(key = "info-stat-data") { Fish { Official.Stat("私有数据", dataKeys.toString() + " 项") } }
         item(key = "info-stat-api") {
             Fish { Official.Stat("宿主 API", PluginApi.API_LEVEL.toString() + " · 模块 " + PluginApi.MODULE_VERSION) }
+        }
+        // 4.1.36：插件出错不再只弹一个 toast 就没了，日志留在 App 里，开发者不用连电脑也能看。
+        item(key = "info-log-header") {
+            Fish { Official.Stat("诊断日志", PluginLog.recent.size.toString() + " 条") }
+        }
+        item(key = "info-log-body") {
+            Fish {
+                // remember(logRev) 让「清空」后重新读一遍；否则读完不会重组。
+                val lines = remember(logRev) { PluginLog.recent }
+                Text(
+                    if (lines.isEmpty()) {
+                        "还没有记录。插件出错（按钮、页面动作、画布、安装）会记在这里。"
+                    } else {
+                        lines.takeLast(10).joinToString("\n")
+                    },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
+                )
+            }
+        }
+        item(key = "info-log-clear") {
+            Fish {
+                Official.Button(
+                    symbol = "⌫",
+                    label = "清空诊断日志",
+                    trailing = "",
+                    onClick = { PluginLog.clear(); logRev++ },
+                )
+            }
         }
         if (pages.isNotEmpty()) {
             item(key = "info-pages-header") {

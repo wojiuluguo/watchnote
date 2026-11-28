@@ -8,6 +8,7 @@ import com.ioo.watchnote.plugin.Permission
 import com.ioo.watchnote.plugin.PluginCore
 import com.ioo.watchnote.plugin.PluginDependency
 import com.ioo.watchnote.plugin.PluginKind
+import com.ioo.watchnote.plugin.PluginLog
 import com.ioo.watchnote.plugin.RegisterResult
 import com.ioo.watchnote.plugin.WristPlugin
 import dalvik.system.DexClassLoader
@@ -256,6 +257,7 @@ class ExternalPluginInstaller(context: Context, private val core: PluginCore) {
             val plugin = when (val loaded = loadPlugin(finalDir, pkg.dexEntries, external, codeCache, id, dependencyDex)) {
                 is LoadResult.Failed -> {
                     EventLog.add("plugin", "外置插件加载失败 " + id + "：" + loaded.reason)
+                    PluginLog.error(id, "插件类加载失败：" + loaded.reason)
                     deleteRecursively(pluginDir(id))
                     return ExternalInstallResult.Failed("插件加载失败：" + loaded.reason)
                 }
@@ -269,6 +271,7 @@ class ExternalPluginInstaller(context: Context, private val core: PluginCore) {
                 is RegisterResult.Rejected -> {
                     // 这条分支以前一个字都不写日志，所以真机只看到「安装被拒绝」却查不到原因。
                     EventLog.add("plugin", "外置插件注册被拒绝 " + id + "：" + installed.reason)
+                    PluginLog.error(id, "插件注册被拒绝：" + installed.reason)
                     deleteRecursively(pluginDir(id))
                     deleteRecursively(codeCache)
                     return ExternalInstallResult.Failed("安装被拒绝：" + installed.reason)
@@ -292,6 +295,7 @@ class ExternalPluginInstaller(context: Context, private val core: PluginCore) {
             EventLog.add("plugin", "外置插件安装完成 " + id + " v" + version)
             return ExternalInstallResult.Installed(record)
         } catch (t: Throwable) {
+            PluginLog.error(id, "安装外置插件失败", t)
             EventLog.add("plugin", "外置插件安装出错 " + id + "：" + (t.message ?: t.javaClass.simpleName))
             deleteRecursively(staging)
             deleteRecursively(pluginDir(id))

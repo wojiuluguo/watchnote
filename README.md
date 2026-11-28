@@ -3,12 +3,20 @@
 给小米 Watch 5（Wear OS，480×480 圆屏）做的免费手表笔记应用：记作业、记事情、课程表、倒计时，配中国传统色主题，并带一套可扩展的插件系统。
 
 - 包名：`com.ioo.watchnote`
-- 当前版本：**4.1.35（versionCode 144）**
+- 当前版本：**4.1.38（versionCode 147）**
 - 技术：Kotlin + Jetpack Compose for Wear OS，原生实现，不依赖 WebView
 
-## 最近更新（4.1.35 · 0.4.5 收尾 + 两个手动测试插件）
+## 最近更新（4.1.38 · 插件出错看得见 + 每两天自动查更新 + 关于页「隔壁」）
 
-【装上就能验一遍】 「插件管理 → 第三方插件」多了一行**安装测试插件（2 个）**，一次装两个官方自带包：**界面全测**（`com.example.testui`）和**数据全测**（`com.example.testdata`）。这两个包不是给日常用的，是把手表当验收台：界面全测把容器树、17 种官方组件、元素画布 / 整页画布 / 画布点击拖动、三个按钮插槽全摆出来，第 3 页还是 `asMainPage()` 的整页自绘表盘（装上后指示栏变 6 格，点第 6 格就能看见「插件主页面」到底长什么样）；数据全测把笔记 / 标签 / 键值存储、事件订阅与反注册、前置模块查询、`host.net` 的三条通路加五条拦截路径（本机、内网、非 http、解析失败、关掉联网）挨个点一遍。她手表上没有文件管理器，所以这两个包直接打在 APK 里，不用拷文件。
+【插件出错，终于有地方看了（4.1.36）】 以前插件一崩只弹一句 toast，下一秒就没了，写插件的人根本不知道自己错在哪。现在宿主多了一个 `PluginLog`：按钮回调、卡片动作、页面动作、画布点击/拖动、每条画布绘制指令、安装失败（类加载 / 注册被拒 / 抛异常）以及「连续出错 3 次自动停用」，六条路都会记下来。**不接电脑也能看**：插件页「更多信息」里新增「诊断日志」，显示最近 10 条、总条数与「清空诊断日志」。**接电脑更好看**：`adb logcat -s WristPlugin` 能看到「哪个插件 / 哪一页 / 哪个动作 / 什么异常 / 前十帧堆栈」。边界说清：Compose 测量阶段的异常（比如 4.1.34 那种滚动套滚动）拦不住，仍会让进程退出，但它会在退出前留下记录。
+
+【每两天自己查一次更新（4.1.37）】 以前只有进「关于 → 详细信息」才会查，从不点关于的人一直不知道有新版本。现在 App 一启动就查一次，两天内最多一次（和关于页共用同一个 `last_check_at`，不会重复请求）。查到新版：弹一句「有新版本 X，设置页可以更新」，设置页第一行同时出现「有新版本 X」，点它直接进检查更新页。已是最新或失败都静默，网络被挡也不会每次启动都撞墙（失败也记时间，两天才重试）。
+
+【关于页多了一间「隔壁」（4.1.38）】 关于页「开源网址」与「日志管理」之间多了一行「◎ 隔壁」，右侧是群号；点进去是一整页：群名、群号，点一下整块复制号，下面一句「屏幕亮三秒就暗了，一句话常常说不完。说不完的，我们放进隔壁这间屋子。门牌就是上面这串数字：手机 QQ 搜群号，推门就进」。**交流群：腕笔（交流群）· 935079115**。二维码暂不上表：QQ 群码是浅色码点配深底，贴到圆屏上换扫码器容易读不出，先放数字（手表上复制比被扫稳）。
+
+【给插件开发者的电脑工作流（4.1.36）】 新增 `docs/pc-dev/`：`setup-emulator.ps1`（Wear OS API 34 镜像 + AVD + 加速检查）、`dev-loop.ps1`（编译 → 起模拟器 → 装 → 启动 → 挂 logcat）、`build-plugin.ps1`（Java 插件源码 → `.wplugin`，可 `-Push` 推到 `/sdcard/Download`）、`enable-acceleration.bat`（装 AEHD 驱动，需管理员）、README。诚实说明：这台机器 `ioo` 不在 Administrators 组且是 Win10 家庭版（无 WHPX），加速驱动必须由管理员账户跑一次；`-accel off` 纯软件模拟实测直接 `0xC0000005` 退出。
+
+【4.1.35 的两个手动测试插件仍然在，装上就能验一遍】 「插件管理 → 第三方插件」多了一行**安装测试插件（2 个）**，一次装两个官方自带包：**界面全测**（`com.example.testui`）和**数据全测**（`com.example.testdata`）。这两个包不是给日常用的，是把手表当验收台：界面全测把容器树、17 种官方组件、元素画布 / 整页画布 / 画布点击拖动、三个按钮插槽全摆出来，第 3 页还是 `asMainPage()` 的整页自绘表盘（装上后指示栏变 6 格，点第 6 格就能看见「插件主页面」到底长什么样）；数据全测把笔记 / 标签 / 键值存储、事件订阅与反注册、前置模块查询、`host.net` 的三条通路加五条拦截路径（本机、内网、非 http、解析失败、关掉联网）挨个点一遍。她手表上没有文件管理器，所以这两个包直接打在 APK 里，不用拷文件。
 
 【这三处是 0.4.5 的补丁，写插件的人要知道】
 
@@ -16,7 +24,7 @@
 2. **整页页有返回键了**：`fullPage()` 的页面以前只盖一层 `Box`、连返回都不画，只能靠系统手势退出。现在宿主在左上角叠一颗 34dp 圆底「←」；`asMainPage()` 的主页面不画（那一页靠指示栏左右滑走）。
 3. **普通页里的 `Ui.scroll()` 不再嵌套滚动**：普通页内容本身就在官方页面的可滚动容器里，再套一层 `verticalScroll` 会撞上 Compose 的「measured with infinity maximum height」直接崩。现在普通页传 `allowScroll = false`，`scroll` 退化成普通 `column`（照样能滚，靠外层）；只有 `fullPage()` 里的 `scroll` 才是真内嵌滚动。
 
-下面是 0.4.5 主体（4.1.34 首发）的内容，4.1.35 未改动：
+下面是 0.4.5 主体（4.1.34 首发）的内容，4.1.36 ~ 4.1.38 未改动：
 
 ## 0.4.5 主体（4.1.34 · 插件模块 0.4.5）
 
@@ -46,20 +54,20 @@
 
 ## 下载与安装（Releases）
 
-最新构建发布在 [GitHub Releases](https://github.com/wojiuluguo/watchnote/releases)，当前为 **v4.1.35（versionCode 144）**：
+最新构建发布在 [GitHub Releases](https://github.com/wojiuluguo/watchnote/releases)，当前为 **v4.1.38（versionCode 147）**：
 
 | 附件 | 说明 |
 | --- | --- |
-| [watchnote-4.1.35-144.apk](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.35/watchnote-4.1.35-144.apk) | 腕记 Beta 4.1.35（0.4.5 收尾 + 两个手动测试插件 `testui` / `testdata`，内置在 APK 里可直接装），安装到手表/手机（Android 8.0+） |
-| [testui.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.35/testui.wplugin) | **界面全测**（`com.example.testui`，minApi 5）：容器树全部工厂与链式属性、17 种官方组件、元素画布 / 整页画布 / 画布点击拖动、三个按钮插槽；第 3 页是 `asMainPage()` 整页表盘 |
-| [testdata.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.35/testdata.wplugin) | **数据全测**（`com.example.testdata`，minApi 5）：笔记 / 标签 / 键值存储、事件订阅与反注册、前置模块查询、`host.net` 三条通路 + 五条拦截路径、卡片动作按钮 |
-| [hello.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.35/hello.wplugin) | 示例外置插件：设置页底部多一行入口 |
-| [page-demo.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.35/page-demo.wplugin) | 示例页面插件 v3（minApi 2）：一个页面里演示整套官方 UI 行（大数字、进度条、进度环、步进、选项、开关、颜色卡、时间卡、柱状图） |
-| [uikit.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.35/uikit.wplugin) | 示例**前置模块**（lib 型，minApi 3）：不占界面，提供 `com.example.uikit.FrontKit`（时间格式化、百分比、大数字、进度环） |
-| [frontui.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.35/frontui.wplugin) | 示例**依赖前置的 UI 插件**（minApi 3，requires uikit>=1）：用 FrontKit 画页面，前置不可用时退回官方组件 |
-| [frontalgo.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.35/frontalgo.wplugin) | 示例**依赖前置的算法插件**（minApi 3，requires uikit>=1）：用 FrontKit 算笔记字数估阅读时长 |
-| [shapekit.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.35/shapekit.wplugin) | 示例**前置模块**（lib 型，minApi 4）：提供 `com.example.shapekit.ShapeKit`（三角形/星形/菱形/六边形绘制） |
-| [triangle.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.35/triangle.wplugin) | 示例**依赖前置的 SHAPE 插件**（minApi 4，requires shapekit>=1）：整页显示三角形，点一下换形状、按色环变色；先装 shapekit 再装这个 |
+| [watchnote-4.1.38-147.apk](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.38/watchnote-4.1.38-147.apk) | 腕记 Beta 4.1.38（插件诊断日志 + 每两天自动查更新 + 关于页「隔壁」；两个手动测试插件 `testui` / `testdata` 仍内置在 APK 里），安装到手表/手机（Android 8.0+） |
+| [testui.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.38/testui.wplugin) | **界面全测**（`com.example.testui`，minApi 5）：容器树全部工厂与链式属性、17 种官方组件、元素画布 / 整页画布 / 画布点击拖动、三个按钮插槽；第 3 页是 `asMainPage()` 整页表盘 |
+| [testdata.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.38/testdata.wplugin) | **数据全测**（`com.example.testdata`，minApi 5）：笔记 / 标签 / 键值存储、事件订阅与反注册、前置模块查询、`host.net` 三条通路 + 五条拦截路径、卡片动作按钮 |
+| [hello.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.38/hello.wplugin) | 示例外置插件：设置页底部多一行入口 |
+| [page-demo.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.38/page-demo.wplugin) | 示例页面插件 v3（minApi 2）：一个页面里演示整套官方 UI 行（大数字、进度条、进度环、步进、选项、开关、颜色卡、时间卡、柱状图） |
+| [uikit.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.38/uikit.wplugin) | 示例**前置模块**（lib 型，minApi 3）：不占界面，提供 `com.example.uikit.FrontKit`（时间格式化、百分比、大数字、进度环） |
+| [frontui.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.38/frontui.wplugin) | 示例**依赖前置的 UI 插件**（minApi 3，requires uikit>=1）：用 FrontKit 画页面，前置不可用时退回官方组件 |
+| [frontalgo.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.38/frontalgo.wplugin) | 示例**依赖前置的算法插件**（minApi 3，requires uikit>=1）：用 FrontKit 算笔记字数估阅读时长 |
+| [shapekit.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.38/shapekit.wplugin) | 示例**前置模块**（lib 型，minApi 4）：提供 `com.example.shapekit.ShapeKit`（三角形/星形/菱形/六边形绘制） |
+| [triangle.wplugin](https://github.com/wojiuluguo/watchnote/releases/download/v4.1.38/triangle.wplugin) | 示例**依赖前置的 SHAPE 插件**（minApi 4，requires shapekit>=1）：整页显示三角形，点一下换形状、按色环变色；先装 shapekit 再装这个 |
 
 4.1.26 起可以在手表里直接查新版：**关于 → 详细信息 → 检查更新**（进页面时若距上次超过 24 小时会自动查一次，平时不联网）。有新版会显示版本号和更新介绍，点下载有进度条；**4.1.28 起下载完会直接弹出系统安装界面**——手表上没有文件管理器，不用再自己去找 APK。第一次装会先跳到「允许腕记安装应用」开关，打开后回来点一次「安装这个版本」即可。
 
@@ -105,7 +113,7 @@ gradle --offline --console=plain :app:assembleRelease
 
 ## 文档
 
-- [docs/版本历史.md](docs/版本历史.md)：从早期版本到 4.1.34 的更新记录
+- [docs/版本历史.md](docs/版本历史.md)：从早期版本到 4.1.38 的更新记录
 - [docs/最终版施工计划.md](docs/最终版施工计划.md)：最终版各 Step 的施工计划
 - [docs/插件模块-版本说明.md](docs/插件模块-版本说明.md)：插件系统逐版说明
 - [docs/插件模块-API设计.md](docs/插件模块-API设计.md)：插件 API 设计与硬规则

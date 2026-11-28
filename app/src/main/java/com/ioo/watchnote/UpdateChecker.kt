@@ -91,6 +91,17 @@ internal class UpdateChecker(context: Context) {
         return System.currentTimeMillis() - at >= gap
     }
 
+    /**
+     * 4.1.37：App 自己每两天查一次，不看用户有没有点开「关于 → 检查更新」。
+     * 和 [shouldAutoCheck] 共用 last_check_at：任何一次检查（启动 / 关于页）都算数，
+     * 所以两天内最多只有一次 GitHub 请求。失败也记时间，网络被挡时不会每次启动都撞墙。
+     */
+    fun shouldAutoCheckEveryTwoDays(): Boolean {
+        val at = lastCheckAt()
+        if (at <= 0L) return true
+        return System.currentTimeMillis() - at >= AUTO_GAP_MS
+    }
+
     /** 上次结果的缓存（失败也缓存，但页面上会显示原因） */
     fun cached(): UpdateCheck? {
         return when (prefs.getString("last_kind", null)) {
@@ -238,6 +249,8 @@ internal class UpdateChecker(context: Context) {
 
     private companion object {
         const val DAY_MS = 24L * 60L * 60L * 1000L
+        /** 4.1.37：启动自动检查的间隔（两天） */
+        const val AUTO_GAP_MS = 2L * DAY_MS
     }
 }
 /**

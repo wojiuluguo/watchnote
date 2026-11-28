@@ -94,6 +94,7 @@ class UIPage @JvmOverloads constructor(
     internal fun dispatch(actionId: String) {
         if (actionId.isEmpty()) return
         runCatching { handler?.invoke(actionId) }
+            .onFailure { e -> PluginLog.error(id, "页面 " + id + " 的动作 " + actionId, e) }
     }
 }
 

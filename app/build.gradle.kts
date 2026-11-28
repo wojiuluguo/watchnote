@@ -17,8 +17,8 @@ android {
         applicationId = "com.ioo.watchnote"
         minSdk = 26
         targetSdk = 36
-        versionCode = 144
-        versionName = "4.1.35"
+        versionCode = 147
+        versionName = "4.1.38"
     }
 
     compileOptions {

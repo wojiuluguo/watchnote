@@ -276,6 +276,7 @@ class PluginCore(
      */
     fun recordFailure(pluginId: String, where: String): Boolean {
         val count = (failureCounts[pluginId] ?: 0) + 1
+        PluginLog.warn(pluginId, "连续出错 " + count + "/" + MAX_PLUGIN_FAILURES + " 次（" + where + "）")
         if (count < MAX_PLUGIN_FAILURES) {
             failureCounts[pluginId] = count
             return false
@@ -284,6 +285,7 @@ class PluginCore(
         val name = manifests.firstOrNull { it.id == pluginId }?.name ?: pluginId
         installErrors[pluginId] = "连续出错 " + MAX_PLUGIN_FAILURES + " 次（" + where + "），已自动停用"
         disable(pluginId)
+        PluginLog.error(pluginId, "已自动停用：连续 " + MAX_PLUGIN_FAILURES + " 次出错（" + where + "）")
         toastHandler?.invoke("插件「" + name + "」连续出错 " + MAX_PLUGIN_FAILURES + " 次，已自动停用")
         return true
     }
@@ -304,6 +306,7 @@ class PluginCore(
             button.spec.onClick()
             failureCounts.remove(button.ownerPluginId)
         } catch (t: Throwable) {
+            PluginLog.error(button.ownerPluginId, "按钮 " + button.spec.id, t)
             toastHandler?.invoke("插件按钮出错：" + (t.message ?: t.javaClass.simpleName))
             recordFailure(button.ownerPluginId, "按钮")
         }
@@ -318,6 +321,7 @@ class PluginCore(
             button.spec.onCardAction?.invoke(note)
             failureCounts.remove(button.ownerPluginId)
         } catch (t: Throwable) {
+            PluginLog.error(button.ownerPluginId, "卡片按钮 " + button.spec.id, t)
             toastHandler?.invoke("插件卡片按钮出错：" + (t.message ?: t.javaClass.simpleName))
             recordFailure(button.ownerPluginId, "卡片按钮")
         }

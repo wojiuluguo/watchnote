@@ -203,7 +203,7 @@ internal fun PenCanvasView(
                     val w = size.width.toFloat().coerceAtLeast(1f)
                     val h = size.height.toFloat().coerceAtLeast(1f)
                     onTap.tap(offset.x / w, offset.y / h)
-                }
+                }.onFailure { e -> PluginLog.error("", "画布点击回调 onTap", e) }
             }
         }
     }
@@ -215,7 +215,7 @@ internal fun PenCanvasView(
                     val w = size.width.toFloat().coerceAtLeast(1f)
                     val h = size.height.toFloat().coerceAtLeast(1f)
                     onDrag.drag(delta.x / w, delta.y / h)
-                }
+                }.onFailure { e -> PluginLog.error("", "画布拖动回调 onDrag", e) }
             }
         }
     }
@@ -228,6 +228,7 @@ internal fun PenCanvasView(
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         for (op in ops) {
             runCatching { drawPenOp(op, w, h, min, d, paint, theme) }
+                .onFailure { e -> PluginLog.error("", "画布指令 " + op.javaClass.simpleName + " 画失败", e) }
         }
     }
 }

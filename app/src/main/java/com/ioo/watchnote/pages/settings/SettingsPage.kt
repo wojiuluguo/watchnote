@@ -114,7 +114,10 @@ internal fun SettingsPage(
     themeInstalled: Boolean = true,
     pluginCount: Int = 0,
     pluginEnabled: Boolean = false,
-    onPlugins: () -> Unit = {}
+    onPlugins: () -> Unit = {},
+    // 4.1.37：启动时自动查到的新版提示（空串 = 没有新版，不显示这一行）
+    updateHint: String = "",
+    onOpenUpdate: () -> Unit = {}
 ) {
     WearListPage(edgeIcon = "↩", onEdge = onBackToNotes, fishEye = UiPrefsState.animMode.value == 0, active = active) {
         item {
@@ -124,6 +127,10 @@ internal fun SettingsPage(
                     Spacer(Modifier.height(2.dp))
                 }
             }
+        }
+        // 4.1.37：自动查到新版时，不进「关于」也能看到并直接去更新页
+        if (updateHint.isNotEmpty()) {
+            item { Fish { SettingPill("↑", updateHint, onClick = onOpenUpdate) } }
         }
         item { Fish { SettingPill("≡", "时间表管理", onClick = onManage) } }
         item { Fish { SettingPill("◷", "特殊时段", onClick = onSpecial) } }

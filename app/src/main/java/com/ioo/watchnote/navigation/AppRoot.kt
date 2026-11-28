@@ -3,6 +3,7 @@ package com.ioo.watchnote
 import com.ioo.watchnote.plugin.BuiltinPlugins
 import com.ioo.watchnote.plugin.HostScreen
 import com.ioo.watchnote.plugin.PluginCore
+import com.ioo.watchnote.plugin.PluginLog
 import com.ioo.watchnote.plugin.PluginManagerPage
 import com.ioo.watchnote.plugin.PluginPrefs
 import com.ioo.watchnote.plugin.PrefKeyValueStore
@@ -13,6 +14,7 @@ import com.ioo.watchnote.plugin.PluginPage
 import com.ioo.watchnote.plugin.Official
 import com.ioo.watchnote.plugin.builtin.ThemePlugin
 
+import android.util.Log
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
@@ -97,7 +99,9 @@ import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.math.ceil
 
 /* ============================================================
@@ -124,6 +128,7 @@ sealed interface SubPage {
     object Share : SubPage
     object OpenSource : SubPage
     object QrPage : SubPage
+    object Group : SubPage
     object Update : SubPage
     object GroupList : SubPage
     data class GroupEdit(val id: String) : SubPage
@@ -155,12 +160,39 @@ fun AppRoot(activity: MainActivity, store: Store) {
     val pluginPrefs = remember { PluginPrefs(activity) }
     // 4.1.26：检查更新（GitHub Releases）+ 下载器，两个页面共用同一份缓存
     val updateChecker = remember { UpdateChecker(activity.applicationContext) }
+    // 4.1.37：缓存里有新版就在设置页顶部露一行，不用点进「关于」才看得到
+    var availableUpdate by remember {
+        mutableStateOf((updateChecker.cached() as? UpdateCheck.Available)?.versionName)
+    }
+    // 4.1.37：不靠用户点「关于 → 检查更新」。App 一起来就查，两天内最多一次；
+    // 查到新版弹一句并刷新界面，没查到或失败都不打扰（失败原因去检查更新页看）。
+    LaunchedEffect(Unit) {
+        if (!updateChecker.shouldAutoCheckEveryTwoDays()) return@LaunchedEffect
+        val result = withContext(Dispatchers.IO) { updateChecker.check() }
+        when (result) {
+            is UpdateCheck.Available -> {
+                availableUpdate = result.versionName
+                activity.toast("有新版本 " + result.versionName + "，设置页可以更新")
+                refresh++
+            }
+            is UpdateCheck.Latest -> {
+                availableUpdate = null
+                refresh++
+            }
+            is UpdateCheck.Failed -> {
+                // 静默：被墙或断网时不弹，检查更新页里有失败原因
+            }
+        }
+    }
     // 插件模块总开关：默认隐藏，关于 → 详细信息里对版本号连点三下才开启（落盘、下次还在）
     var pluginModuleOn by remember { mutableStateOf(pluginPrefs.isPluginModuleEnabled()) }
     // 外置插件加载器：包结构检查 / 解压 / DexClassLoader / 记录，全在这里
     val externalInstaller = remember { ExternalPluginInstaller(activity.applicationContext, pluginCore) }
     pluginCore.toastHandler = { activity.toast(it) }
     pluginCore.invalidateHandler = { refresh++ }
+    // 4.1.36：插件诊断日志接到 logcat（tag=WristPlugin）。电脑上模拟器调试时
+    // adb logcat -s WristPlugin 就能看到插件哪一步、哪一行抛了什么，以前这里是空的。
+    remember { PluginLog.sink = { line -> Log.e("WristPlugin", line) } }
     // 插件点按钮要开自己的页面时，走宿主这套栈，插件碰不到栈本身
     pluginCore.navigateHandler = { pageId -> stack = stack + SubPage.PluginPage(pageId) }
     // 插件引用官方页面（HostScreen 白名单）：这里只负责把枚举翻成宿主自己的页面
@@ -310,7 +342,9 @@ fun AppRoot(activity: MainActivity, store: Store) {
                     themeInstalled = themeInstalled,
                     pluginCount = pluginCount,
                     pluginEnabled = pluginModuleOn,
-                    onPlugins = { stack = stack + SubPage.Plugins }
+                    onPlugins = { stack = stack + SubPage.Plugins },
+                    updateHint = availableUpdate?.let { "有新版本 " + it } ?: "",
+                    onOpenUpdate = { stack = stack + SubPage.Update }
                 )
 
                 else -> MainPluginSlot(
@@ -413,6 +447,7 @@ fun AppRoot(activity: MainActivity, store: Store) {
             onOpenDetail = { stack = stack + SubPage.AboutDetail },
             onOpenSource = { stack = stack + SubPage.OpenSource },
             onOpenLogs = { stack = stack + SubPage.SelfTest },
+            onOpenGroup = { stack = stack + SubPage.Group },
             onOpenPluginSelfTest = if (pluginModuleOn) {
                 { stack = stack + SubPage.PluginSelfTest }
             } else null
@@ -465,6 +500,10 @@ fun AppRoot(activity: MainActivity, store: Store) {
         SubPage.QrPage -> ProjectQrPage(
             onBack = { stack = stack.dropLast(1) },
             onCopy = { activity.copyText(PROJECT_URL) }
+        )
+        SubPage.Group -> GroupPage(
+            onBack = { stack = stack.dropLast(1) },
+            onCopy = { activity.copyText(GROUP_ID) }
         )
         SubPage.SelfTest -> LogPage(
             onExport = {
